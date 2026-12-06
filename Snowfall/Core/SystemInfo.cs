@@ -98,6 +98,14 @@ public static class SystemInfo
         finally { try { File.Delete(file); } catch { } }
     }
 
+    /// <summary>Deletes the autostart task only if it starts this exe, so uninstalling one copy can't remove another's.</summary>
+    public static bool RemoveAutostart()
+    {
+        var (code, xml) = Schtasks("/Query", "/TN", TaskName, "/XML");
+        if (code != 0 || !xml.Contains(System.Security.SecurityElement.Escape(ExePath), StringComparison.OrdinalIgnoreCase)) return true;
+        return SetAutostart(false) == null;
+    }
+
     /// <summary>Re-writes an existing autostart task so it points at this exe with current settings (the folder may
     /// have moved, or the task may predate the XML settings). Needs admin; a running instance survives the rewrite.</summary>
     public static void RepairAutostart()

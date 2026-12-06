@@ -2,5 +2,9 @@ bin/
 obj/
 .vs/
 *.user
+# installer build output (installer\build.ps1)
+installer/publish/
+installer/art/
+installer/Output/
 # one-off local setup script with machine-specific paths
 setup-openrgb-admin.ps1

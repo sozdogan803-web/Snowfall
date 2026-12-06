@@ -69,10 +69,21 @@ yourselves next time.
 | ![Fan curve](screenshots/fan.png) | ![Labs](screenshots/labs.png) |
 | ![Lighting](screenshots/lighting.png) | ![Assistant](screenshots/assistant.png) |
 
+## Install
+
+Download **Snowfall-Setup** from [Releases](https://github.com/sozdogan803-web/Snowfall/releases/latest) and run
+it. It includes everything Snowfall needs except the PawnIO driver; if that's missing, the last page offers to open
+pawnio.eu for you.
+
+The installer isn't code-signed, so Windows SmartScreen may say "Windows protected your PC". Click
+**More info → Run anyway**.
+
+Uninstall from Settings → Apps. That hands the fans back to the BIOS and removes the sign-in task. Your settings in
+`%APPDATA%\Snowfall` are kept.
+
 ## Requirements
 
 - Windows 10 or 11, x64
-- [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)
 - [PawnIO](https://pawnio.eu/), the signed driver LibreHardwareMonitor uses to reach the fan controller
 - Administrator rights (fan control needs them; Snowfall can start elevated at sign-in without a UAC prompt)
 - Optional: OpenRGB with its SDK server enabled, for RGB devices other than an MSI 800-series board
@@ -86,6 +97,8 @@ set its services to manual *and* disable the scheduled task that relaunches `LED
 
 ## Build and run
 
+Needs the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+
 ```powershell
 dotnet build Snowfall/Snowfall.csproj -c Release
 Snowfall/bin/Release/net8.0-windows/Snowfall.exe
@@ -93,6 +106,10 @@ Snowfall/bin/Release/net8.0-windows/Snowfall.exe
 
 `--demo` runs against simulated hardware (no admin, nothing real is touched). `--tray` starts hidden in the
 notification area.
+
+To build the installer, install [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or later and run
+`installer/build.ps1`. It publishes a self-contained build, draws the installer art from `screenshots/` and writes
+`installer/Output/Snowfall-Setup-<version>.exe`.
 
 ## Claude Code status lights
 

@@ -23,6 +23,15 @@ public partial class App : Application
 
     private const string MutexName = @"Local\Snowfall.SingleInstance";
     private const string ShowEventName = @"Local\Snowfall.Show";
+    private const string QuitEventName = @"Local\Snowfall.Quit";
+
+    /// <summary>Lets the installer and uninstaller (installer\Snowfall.iss sets this event) close a running Snowfall
+    /// properly, so the fans go back to BIOS control instead of staying at the speed they had when it was killed.</summary>
+    private void ListenForQuit()
+    {
+        var quit = new EventWaitHandle(false, EventResetMode.AutoReset, QuitEventName);
+        new Thread(() => { if (quit.WaitOne()) Dispatcher.BeginInvoke(Quit); }) { IsBackground = true, Name = "Snowfall quit-signal" }.Start();
+    }
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -37,6 +46,13 @@ public partial class App : Application
             Snowfall.Controls.Logo.SavePng(Path.ChangeExtension(ico, ".png"), 512);
             Snowfall.Controls.Logo.SavePreview(Path.ChangeExtension(ico, ".preview.png"));
             Shutdown();
+            return;
+        }
+
+        // Installer hook (the installer runs elevated): no window, no UAC relaunch, no single-instance handling.
+        if (Arg("--autostart") is { } autostart)
+        {
+            Shutdown(autostart == "on" ? SystemInfo.SetAutostart(true) == null ? 0 : 1 : SystemInfo.RemoveAutostart() ? 0 : 1);
             return;
         }
 
@@ -103,6 +119,7 @@ public partial class App : Application
             try { _hw?.RestoreDefaults(); } catch { }
         };
         TaskScheduler.UnobservedTaskException += (_, ex) => { Log("Task", ex.Exception); ex.SetObserved(); };
+        if (!isSnapshot) ListenForQuit();
 
         // ---- hardware
         _stress = new StressTester { Simulated = demo || isSnapshot };
