@@ -1,0 +1,156 @@
+<UserControl x:Class="Snowfall.Views.FanView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Snowfall.Controls"
+>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="24,18,24,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- header -->
+            <DockPanel Margin="0,0,0,14">
+                <Border DockPanel.Dock="Right" Style="{StaticResource WhiteBox}" Padding="14,6" VerticalAlignment="Top">
+                    <StackPanel Orientation="Horizontal">
+                        <StackPanel Margin="0,0,18,0">
+                            <TextBlock Text="SPEED" FontSize="9" FontWeight="Bold" Foreground="#888" />
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding RpmText}" Style="{StaticResource BigNumber}" FontSize="24" />
+                                <TextBlock Text=" RPM" Foreground="#888" FontSize="11" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,18,0">
+                            <TextBlock Text="DUTY" FontSize="9" FontWeight="Bold" Foreground="#888" />
+                            <TextBlock Text="{Binding PercentText}" Style="{StaticResource BigNumber}" FontSize="24" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="SOURCE" FontSize="9" FontWeight="Bold" Foreground="#888" />
+                            <TextBlock Text="{Binding TempText}" Style="{StaticResource BigNumber}" FontSize="24"
+                                       Foreground="{Binding CurrentTemp, Converter={StaticResource TempBrush}}" />
+                        </StackPanel>
+                        <c:Sparkline Values="{Binding History}" Width="120" Height="40" Margin="18,0,0,0" Stroke="{StaticResource AquaBlue}" />
+                    </StackPanel>
+                </Border>
+                <StackPanel>
+                    <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" FontSize="20" FontWeight="Bold" Width="300" HorizontalAlignment="Left"
+                             ToolTip="Click to rename this fan" BorderThickness="0" Background="Transparent">
+                        <TextBox.Template>
+                            <ControlTemplate TargetType="TextBox">
+                                <Border x:Name="B" BorderThickness="1" BorderBrush="Transparent" CornerRadius="3" Background="Transparent">
+                                    <ScrollViewer x:Name="PART_ContentHost" Margin="2,0" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="B" Property="BorderBrush" Value="#B5B5B5" />
+                                    </Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                        <Setter TargetName="B" Property="BorderBrush" Value="#7FB3F0" />
+                                        <Setter TargetName="B" Property="Background" Value="White" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </TextBox.Template>
+                    </TextBox>
+                    <TextBlock Style="{StaticResource Caption}" FontSize="12" Margin="3,2,0,0">
+                        <Run Text="{Binding Group, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Kind, Mode=OneWay}" /><Run Text=" header" />
+                    </TextBlock>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- mode -->
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,14" IsEnabled="{Binding CanControl}">
+                <RadioButton Style="{StaticResource SegmentFirst}" Content="Automatic (BIOS)" IsChecked="{Binding IsAuto}" GroupName="{Binding Id}" />
+                <RadioButton Style="{StaticResource Segment}" Content="Fixed Speed" IsChecked="{Binding IsFixed}" GroupName="{Binding Id}" />
+                <RadioButton Style="{StaticResource SegmentLast}" Content="Custom Curve" IsChecked="{Binding IsCurve}" GroupName="{Binding Id}" />
+                <TextBlock Text="This header is read-only — Snowfall can show its speed but not change it."
+                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center"
+                           Visibility="{Binding CanControl, Converter={StaticResource VisibleIf}, ConverterParameter=invert}" />
+            </StackPanel>
+
+            <!-- auto -->
+            <Border Grid.Row="2" Style="{StaticResource Box}" Visibility="{Binding IsAuto, Converter={StaticResource VisibleIf}}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE946;" Style="{StaticResource Icon}" FontSize="22" Foreground="#4C6C9C" Margin="0,0,12,0" />
+                    <TextBlock TextWrapping="Wrap" MaxWidth="640" Foreground="#333" VerticalAlignment="Center"
+                               Text="The motherboard's own Smart Fan logic controls this fan. Switch to Fixed Speed or Custom Curve to take over; Snowfall hands the fan back to the BIOS whenever it quits." />
+                </StackPanel>
+            </Border>
+
+            <!-- fixed -->
+            <Border Grid.Row="2" Style="{StaticResource Box}" Visibility="{Binding IsFixed, Converter={StaticResource VisibleIf}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Duty cycle:" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding FixedPercent}" SmallChange="1" LargeChange="5" />
+                    <TextBlock Grid.Column="2" Text="{Binding FixedPercent, StringFormat={}{0:0}%}" Width="48" TextAlignment="Right"
+                               FontWeight="Bold" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+
+            <!-- curve -->
+            <Grid Grid.Row="2" Visibility="{Binding IsCurve, Converter={StaticResource VisibleIf}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="250" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource WhiteBox}" Padding="6" Margin="0,0,14,0">
+                    <c:CurveEditor x:Name="Curve" Height="340" Points="{Binding Points, Mode=TwoWay}" CurrentTemp="{Binding CurrentTemp}"
+                                   CurrentPercent="{Binding PercentValue}">
+                        <c:CurveEditor.Style>
+                            <Style TargetType="c:CurveEditor">
+                                <Style.Triggers>
+                                    <!-- AIO pumps should never drop below ~40% -->
+                                    <DataTrigger Binding="{Binding Kind}" Value="Pump">
+                                        <Setter Property="MinPercent" Value="40" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </c:CurveEditor.Style>
+                    </c:CurveEditor>
+                </Border>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="TEMPERATURE SOURCE" Style="{StaticResource SectionLabel}" />
+                    <ComboBox ItemsSource="{Binding DataContext.Temps, RelativeSource={RelativeSource AncestorType=Window}}"
+                              SelectedItem="{Binding TempSource}" DisplayMemberPath="Name" Margin="0,0,0,14" />
+
+                    <TextBlock Text="RESPONSE" Style="{StaticResource SectionLabel}" />
+                    <Border Style="{StaticResource Box}" Padding="12,8">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Hysteresis, StringFormat={}{0:0.0} °C}" FontWeight="Bold" />
+                                <TextBlock Text="Hysteresis" />
+                            </DockPanel>
+                            <Slider Minimum="0" Maximum="8" Value="{Binding Hysteresis}" SmallChange="0.5" />
+                            <DockPanel Margin="0,6,0,0">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding RampUp, StringFormat={}{0:0} %/s}" FontWeight="Bold" />
+                                <TextBlock Text="Spin-up rate" />
+                            </DockPanel>
+                            <Slider Minimum="2" Maximum="100" Value="{Binding RampUp}" />
+                            <DockPanel Margin="0,6,0,0">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding RampDown, StringFormat={}{0:0} %/s}" FontWeight="Bold" />
+                                <TextBlock Text="Spin-down rate" />
+                            </DockPanel>
+                            <Slider Minimum="1" Maximum="50" Value="{Binding RampDown}" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0"
+                                       Text="Slow spin-down stops fans from 'hunting' when the CPU boosts for a moment." />
+                        </StackPanel>
+                    </Border>
+
+                    <Button Margin="0,14,0,0" HorizontalAlignment="Left" Content="Copy Curve to All Case Fans"
+                            Command="{Binding DataContext.CopyCurveToAllCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            CommandParameter="{Binding}" />
+                    <TextBlock Style="{StaticResource Caption}" Margin="2,10,0,0"
+                               Text="Drag points to shape the curve. Double-click to add a point, right-click to remove one. The red band marks the 7800X3D's 89 °C limit." />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

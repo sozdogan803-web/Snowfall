@@ -1,0 +1,6 @@
+bin/
+obj/
+.vs/
+*.user
+# one-off local setup script with machine-specific paths
+setup-openrgb-admin.ps1

@@ -1,0 +1,171 @@
+<UserControl x:Class="Snowfall.Views.PreferencesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Snowfall.ViewModels">
+    <UserControl.Resources>
+        <!-- Mac preference-pane rows: right-aligned label column -->
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Margin" Value="0,4,12,10" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+        <Style x:Key="Value" TargetType="FrameworkElement">
+            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style x:Key="StatusDot" TargetType="Ellipse">
+            <Setter Property="Width" Value="9" />
+            <Setter Property="Height" Value="9" />
+            <Setter Property="Margin" Value="0,4,7,0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,18,24,24" MaxWidth="780" HorizontalAlignment="Left">
+            <StackPanel Style="{StaticResource PageHeader}">
+                <TextBlock Text="Preferences" Style="{StaticResource PageTitle}" />
+            </StackPanel>
+
+            <!-- general -->
+            <TextBlock Text="GENERAL" Style="{StaticResource SectionLabel}" />
+            <Border Style="{StaticResource Box}" Margin="0,0,0,18" Padding="16,14,16,4">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Startup:" Style="{StaticResource Label}" />
+                    <StackPanel Grid.Column="1" Style="{StaticResource Value}">
+                        <CheckBox Content="Start Snowfall when I sign in (hidden in the notification area)" IsChecked="{Binding StartWithWindows}" />
+                        <TextBlock Text="{Binding AutostartError}" Foreground="{StaticResource Danger}" FontSize="11" Margin="20,3,0,0" TextWrapping="Wrap"
+                                   Visibility="{Binding AutostartError, Converter={StaticResource VisibleIf}}" />
+                        <TextBlock Text="Uses a Task Scheduler entry so it starts elevated without a UAC prompt." Style="{StaticResource Caption}" Margin="20,3,0,0" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Text="Closing the window:" Style="{StaticResource Label}" />
+                    <StackPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}">
+                        <CheckBox Content="Keep running in the notification area when closed, so fan curves stay active" IsChecked="{Binding MinimizeToTray}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- fan control -->
+            <TextBlock Text="FAN CONTROL" Style="{StaticResource SectionLabel}" />
+            <Border Style="{StaticResource Box}" Margin="0,0,0,18" Padding="16,14,16,4">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Update every:" Style="{StaticResource Label}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Style="{StaticResource Value}">
+                        <ComboBox ItemsSource="{x:Static vm:PreferencesViewModel.PollRates}" SelectedItem="{Binding PollMs}" Width="90" ItemStringFormat="{}{0} ms" />
+                        <TextBlock Text="1000 ms is plenty; faster only costs CPU." Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Text="Emergency full speed at:" Style="{StaticResource Label}" />
+                    <StackPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}">
+                        <StackPanel Orientation="Horizontal">
+                            <Slider Minimum="80" Maximum="100" Value="{Binding EmergencyTemp}" Width="260" SmallChange="1" LargeChange="1" IsSnapToTickEnabled="True" TickFrequency="1" />
+                            <TextBlock Text="{Binding EmergencyTemp, StringFormat={}{0:0} °C}" FontWeight="Bold" VerticalAlignment="Center" Margin="10,0,0,0" Width="50" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" MaxWidth="460" Margin="0,3,0,0"
+                                   Text="If the CPU reaches this, the CPU, pump and case fans go to 100% regardless of curve or preset until it cools 8 °C. GPU fans stay with the graphics card. The 7800X3D throttles at 89 °C." />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- assistant -->
+            <TextBlock Text="ASSISTANT" Style="{StaticResource SectionLabel}" />
+            <Border Style="{StaticResource Box}" Margin="0,0,0,18" Padding="16,14,16,4">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Model:" Style="{StaticResource Label}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Style="{StaticResource Value}">
+                        <ComboBox ItemsSource="{x:Static vm:PreferencesViewModel.Models}" SelectedItem="{Binding AssistantModel}" Width="200" />
+                        <TextBlock Text="&quot;sonnet&quot; always follows the newest Sonnet." Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Text="Claude Code:" Style="{StaticResource Label}" />
+                    <StackPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}">
+                        <TextBlock Text="{Binding ClaudeText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" MaxWidth="460" Margin="0,3,0,6"
+                                   Text="Runs on your Claude subscription through the Claude Code CLI — no API key. Snowfall gives it a local MCP server so it can drive the app." />
+                        <Button Content="Get Claude Code…" Command="{Binding GetClaudeCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- status -->
+            <TextBlock Text="SYSTEM" Style="{StaticResource SectionLabel}" />
+            <Border Style="{StaticResource Box}" Padding="16,14,16,4">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Text="Hardware:" Style="{StaticResource Label}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Backend}" Margin="0,4,0,10" TextWrapping="Wrap" />
+
+                    <TextBlock Grid.Row="1" Text="Administrator:" Style="{StaticResource Label}" />
+                    <StackPanel Grid.Row="1" Grid.Column="1" Style="{StaticResource Value}">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Style="{StaticResource StatusDot}">
+                                <Ellipse.Fill>
+                                    <SolidColorBrush Color="{Binding IsAdmin, Converter={StaticResource StatusColor}}" />
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <TextBlock Text="{Binding AdminText}" Margin="0,0,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button Content="Restart as Administrator" Command="{Binding RestartElevatedCommand}" HorizontalAlignment="Left" Margin="16,6,0,0"
+                                Visibility="{Binding IsAdmin, Converter={StaticResource VisibleIf}, ConverterParameter=invert}" />
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="2" Text="PawnIO driver:" Style="{StaticResource Label}" />
+                    <StackPanel Grid.Row="2" Grid.Column="1" Style="{StaticResource Value}">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Style="{StaticResource StatusDot}">
+                                <Ellipse.Fill>
+                                    <SolidColorBrush Color="{Binding PawnIo, Converter={StaticResource StatusColor}}" />
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <TextBlock Text="{Binding PawnIoText}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button Content="Get PawnIO…" Command="{Binding GetPawnIoCommand}" HorizontalAlignment="Left" Margin="16,6,0,0"
+                                Visibility="{Binding PawnIo, Converter={StaticResource VisibleIf}, ConverterParameter=invert}" />
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="3" Text="MSI Center:" Style="{StaticResource Label}" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding MsiText}" Margin="0,4,0,10" TextWrapping="Wrap" MaxWidth="480" HorizontalAlignment="Left" />
+
+                    <TextBlock Grid.Row="4" Text="Files:" Style="{StaticResource Label}" />
+                    <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Style="{StaticResource Value}">
+                        <Button Content="Show Settings Folder" Command="{Binding OpenFolderCommand}" Margin="0,0,8,0" />
+                        <Button Content="Get OpenRGB…" Command="{Binding GetOpenRgbCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

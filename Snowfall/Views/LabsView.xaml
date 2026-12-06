@@ -1,0 +1,292 @@
+<UserControl x:Class="Snowfall.Views.LabsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Snowfall.Controls">
+    <UserControl.Resources>
+        <Style x:Key="HeadCell" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="#333" />
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,18,24,24">
+            <StackPanel Style="{StaticResource PageHeader}">
+                <TextBlock Text="Labs" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="Measure how hot your PC runs and how loud your fans are at each speed, then turn that into tuned presets."
+                           Style="{StaticResource Caption}" FontSize="12" Margin="0,2,0,0" />
+            </StackPanel>
+
+            <!-- running panel -->
+            <Border Style="{StaticResource WhiteBox}" Margin="0,0,0,18" Padding="16,12" BorderBrush="#7FA6DA"
+                    Visibility="{Binding Busy, Converter={StaticResource VisibleIf}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Stop" Command="{Binding StopCommand}" VerticalAlignment="Center" Margin="16,0,0,0" />
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" FontSize="13">
+                            <Run Text="&#xE9D2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{StaticResource AquaBlue}" />
+                            <Run Text="{Binding State, Mode=OneWay}" />
+                        </TextBlock>
+                        <TextBlock Text="{Binding Status}" Style="{StaticResource Caption}" Margin="0,3,0,8" TextWrapping="Wrap" />
+                        <ProgressBar Value="{Binding Progress, Mode=OneWay}" Maximum="100" Height="12" />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0"
+                                   Text="Snowfall watches CPU/GPU temperature the whole time and aborts a step at the emergency limit." />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- the two labs -->
+            <Grid Margin="0,0,0,18">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource Box}" Padding="16,14">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                            <Grid Width="36" Height="36" Margin="0,0,10,0">
+                                <Ellipse Fill="#FF6B3D" Stroke="#C24A1F" />
+                                <TextBlock Text="&#xE9CA;" Style="{StaticResource Icon}" FontSize="17" Foreground="White" HorizontalAlignment="Center" />
+                            </Grid>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Thermal Lab" FontWeight="Bold" FontSize="14" />
+                                <TextBlock Text="Full load at each fan speed, measure temps" Style="{StaticResource Caption}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <Grid DockPanel.Dock="Top">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="110" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Fan steps (%):" TextAlignment="Right" Margin="0,4,8,0" />
+                            <TextBox Grid.Column="1" Text="{Binding ThermalSteps, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Grid.Row="1" Text="Seconds / step:" TextAlignment="Right" Margin="0,10,8,0" />
+                            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,7,0,0">
+                                <TextBox Text="{Binding ThermalSeconds, UpdateSourceTrigger=PropertyChanged}" Width="60" />
+                                <TextBlock Text="20 – 900" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                            </StackPanel>
+                            <TextBlock Grid.Row="2" Text="Stress:" TextAlignment="Right" Margin="0,10,8,0" />
+                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,10,0,0">
+                                <RadioButton Content="CPU" IsChecked="{Binding LoadCpu}" GroupName="ThermalLoad" Margin="0,0,14,0" />
+                                <RadioButton Content="GPU" IsChecked="{Binding LoadGpu}" GroupName="ThermalLoad" Margin="0,0,14,0" />
+                                <RadioButton Content="Both" IsChecked="{Binding LoadBoth}" GroupName="ThermalLoad" />
+                            </StackPanel>
+                        </Grid>
+                        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+                            <Button DockPanel.Dock="Right" Content="Start Thermal Lab" Command="{Binding StartThermalCommand}" IsDefault="True" />
+                            <TextBlock Text="{Binding ThermalEstimate}" Style="{StaticResource Caption}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                        <Border />
+                    </DockPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource Box}" Padding="16,14">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                            <Grid Width="36" Height="36" Margin="0,0,10,0">
+                                <Ellipse Fill="{StaticResource AquaGloss}" Stroke="#3A6AB0" />
+                                <TextBlock Text="&#xE767;" Style="{StaticResource Icon}" FontSize="17" Foreground="White" HorizontalAlignment="Center" />
+                            </Grid>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Noise Lab" FontWeight="Bold" FontSize="14" />
+                                <TextBlock Text="Step fans up, you rate how loud it is" Style="{StaticResource Caption}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <Grid DockPanel.Dock="Top">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="110" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Fan steps (%):" TextAlignment="Right" Margin="0,4,8,0" />
+                            <TextBox Grid.Column="1" Text="{Binding NoiseSteps, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Grid.Row="1" Text="Test:" TextAlignment="Right" Margin="0,10,8,0" />
+                            <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,10,0,0">
+                                <RadioButton Content="All fans together" IsChecked="{Binding NoisePerFan, Converter={StaticResource Not}}" GroupName="NoiseMode" />
+                                <RadioButton Content="Each fan on its own (finds the noisy one)" IsChecked="{Binding NoisePerFan}" GroupName="NoiseMode" Margin="0,5,0,0" />
+                            </StackPanel>
+                        </Grid>
+                        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+                            <Button DockPanel.Dock="Right" Content="Start Noise Lab" Command="{Binding StartNoiseCommand}" />
+                            <TextBlock Text="{Binding NoiseEstimate}" Style="{StaticResource Caption}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                        <Border />
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <!-- manual stress -->
+            <TextBlock Text="MANUAL STRESS TEST" Style="{StaticResource SectionLabel}" />
+            <Border Style="{StaticResource Box}" Margin="0,0,0,22" Padding="14,10">
+                <StackPanel Orientation="Horizontal">
+                    <ToggleButton Style="{StaticResource ToolButton}" IsChecked="{Binding CpuStressRunning, Mode=OneWay}" Command="{Binding ToggleCpuStressCommand}"
+                                  Padding="12,3" Margin="0,0,10,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE950;" Style="{StaticResource Icon}" Margin="0,0,6,0" />
+                            <TextBlock Text="CPU Stress" />
+                        </StackPanel>
+                    </ToggleButton>
+                    <ToggleButton Style="{StaticResource ToolButton}" IsChecked="{Binding GpuStressRunning, Mode=OneWay}" Command="{Binding ToggleGpuStressCommand}"
+                                  Padding="12,3" Margin="0,0,14,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE7F4;" Style="{StaticResource Icon}" Margin="0,0,6,0" />
+                            <TextBlock Text="GPU Stress" />
+                        </StackPanel>
+                    </ToggleButton>
+                    <TextBlock Text="{Binding GpuStressStatus}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <!-- results -->
+            <DockPanel Margin="0,0,0,8">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="Ask Assistant to Tune" Command="{Binding AskAssistantCommand}" Margin="0,0,8,0" />
+                    <Button Content="Build Presets from Results" Command="{Binding BuildPresetsCommand}" IsDefault="True" />
+                </StackPanel>
+                <TextBlock Text="RESULTS" Style="{StaticResource SectionLabel}" VerticalAlignment="Bottom" />
+            </DockPanel>
+
+            <Border Style="{StaticResource Box}" Margin="0,0,0,14" Padding="14,10"
+                    Visibility="{Binding Insight, Converter={StaticResource VisibleIf}}" Background="#FFF9E3" BorderBrush="#E3CF8A">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="&#xEA80;" Style="{StaticResource Icon}" FontSize="18" Foreground="#C08A00" Margin="0,0,10,0" VerticalAlignment="Top" />
+                    <TextBlock Text="{Binding Insight}" TextWrapping="Wrap" Foreground="#4A3C10" />
+                </DockPanel>
+            </Border>
+
+            <TextBlock Text="No results yet. Run a lab above — results are kept between sessions."
+                       Margin="2,0,0,0">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding HasThermal}" Value="False" />
+                                    <Condition Binding="{Binding HasNoise}" Value="False" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- thermal results -->
+                <StackPanel Visibility="{Binding HasThermal, Converter={StaticResource VisibleIf}}">
+                    <TextBlock Text="Thermal" FontWeight="Bold" FontSize="13" />
+                    <TextBlock Text="{Binding ThermalSummary}" Style="{StaticResource Caption}" Margin="0,1,0,6" TextWrapping="Wrap" />
+                    <Border Style="{StaticResource WhiteBox}" Padding="6" Margin="0,0,0,10">
+                        <c:XYChart Series="{Binding ThermalChart}" Height="200" XLabel="Fan speed %" YLabel="°C" YMin="30" YMax="95" />
+                    </Border>
+                    <Border Style="{StaticResource WhiteBox}" Padding="0">
+                        <StackPanel>
+                            <Border Background="{StaticResource BottomBarBg}" BorderBrush="{StaticResource Hairline}" BorderThickness="0,0,0,1" Padding="8,3" CornerRadius="4,4,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="50" />
+                                        <ColumnDefinition Width="56" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Fan" Style="{StaticResource HeadCell}" />
+                                    <TextBlock Grid.Column="1" Text="RPM" Style="{StaticResource HeadCell}" />
+                                    <TextBlock Grid.Column="2" Text="CPU avg" Style="{StaticResource HeadCell}" />
+                                    <TextBlock Grid.Column="3" Text="GPU avg" Style="{StaticResource HeadCell}" />
+                                </Grid>
+                            </Border>
+                            <ItemsControl ItemsSource="{Binding ThermalRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="8,3">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="50" />
+                                                    <ColumnDefinition Width="56" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Fan}" FontWeight="Bold" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Rpm}" Foreground="#555" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Cpu}" />
+                                                <TextBlock Grid.Column="3" Text="{Binding Gpu}" />
+                                            </Grid>
+                                            <TextBlock Text="{Binding Flags}" Foreground="{StaticResource Danger}" FontSize="10.5"
+                                                       Visibility="{Binding Flags, Converter={StaticResource VisibleIf}}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- noise results -->
+                <StackPanel Grid.Column="2" Visibility="{Binding HasNoise, Converter={StaticResource VisibleIf}}">
+                    <TextBlock Text="Noise" FontWeight="Bold" FontSize="13" />
+                    <TextBlock Text="{Binding NoiseSummary}" Style="{StaticResource Caption}" Margin="0,1,0,6" TextWrapping="Wrap" />
+                    <Border Style="{StaticResource WhiteBox}" Padding="6" Margin="0,0,0,10">
+                        <c:XYChart Series="{Binding NoiseChart}" Height="200" XLabel="Fan speed %" YLabel="Loudness" YMin="0" YMax="10" />
+                    </Border>
+                    <Border Style="{StaticResource WhiteBox}" Padding="0">
+                        <StackPanel>
+                            <Border Background="{StaticResource BottomBarBg}" BorderBrush="{StaticResource Hairline}" BorderThickness="0,0,0,1" Padding="8,3" CornerRadius="4,4,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="44" />
+                                        <ColumnDefinition Width="54" />
+                                        <ColumnDefinition Width="110" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Fans" Style="{StaticResource HeadCell}" />
+                                    <TextBlock Grid.Column="1" Text="Speed" Style="{StaticResource HeadCell}" />
+                                    <TextBlock Grid.Column="2" Text="RPM" Style="{StaticResource HeadCell}" />
+                                    <TextBlock Grid.Column="3" Text="Loudness" Style="{StaticResource HeadCell}" />
+                                </Grid>
+                            </Border>
+                            <ItemsControl ItemsSource="{Binding NoiseRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="8,3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="44" />
+                                                <ColumnDefinition Width="54" />
+                                                <ColumnDefinition Width="110" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Target}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Fan}" FontWeight="Bold" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Rpm}" Foreground="#555" />
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal">
+                                                <TextBlock>
+                                                    <Run Text="{Binding Rating, Mode=OneWay}" FontWeight="Bold" /><Run Text=" · " Foreground="#999" /><Run Text="{Binding Label, Mode=OneWay}" Foreground="#666" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

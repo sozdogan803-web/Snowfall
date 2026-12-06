@@ -1,0 +1,310 @@
+<Window x:Class="Snowfall.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:Snowfall.Controls"
+        xmlns:vm="clr-namespace:Snowfall.ViewModels"
+        xmlns:sys="clr-namespace:System;assembly=mscorlib"
+        Title="Snowfall" Icon="/Assets/Snowfall.ico" Width="1180" Height="760" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
+        Background="{StaticResource Window}" FontFamily="{StaticResource UiFont}" FontSize="12"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="58" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <CollectionViewSource x:Key="NavView" Source="{Binding Nav}">
+            <CollectionViewSource.GroupDescriptions>
+                <PropertyGroupDescription PropertyName="Group" />
+            </CollectionViewSource.GroupDescriptions>
+        </CollectionViewSource>
+
+        <!-- Traffic-light buttons -->
+        <Style x:Key="Light" TargetType="Button">
+            <Setter Property="Width" Value="14" />
+            <Setter Property="Height" Value="14" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Ellipse Stroke="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" StrokeThickness="1">
+                                <Ellipse.Fill>
+                                    <RadialGradientBrush GradientOrigin="0.5,1" Center="0.5,0.75" RadiusX="0.7" RadiusY="0.75">
+                                        <GradientStop Offset="0" Color="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
+                                        <GradientStop Offset="1" Color="{Binding Background.Color, RelativeSource={RelativeSource TemplatedParent}}" />
+                                    </RadialGradientBrush>
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <Ellipse Width="8" Height="5" VerticalAlignment="Top" Margin="0,1.5,0,0">
+                                <Ellipse.Fill>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Offset="0" Color="#E6FFFFFF" />
+                                        <GradientStop Offset="1" Color="#00FFFFFF" />
+                                    </LinearGradientBrush>
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <ContentPresenter x:Name="Glyph" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsMouseOver, ElementName=Lights}" Value="True">
+                                <Setter TargetName="Glyph" Property="Opacity" Value="1" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Sidebar row -->
+        <DataTemplate x:Key="NavRow" DataType="{x:Type vm:NavItem}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="22" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="Glyph" Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="13" Foreground="#4C6C9C" />
+                <Canvas x:Name="Fan" Width="14" Height="14" HorizontalAlignment="Left" Visibility="Collapsed">
+                    <Canvas.Resources>
+                        <PathGeometry x:Key="Blade" Figures="M7,7 C5.2,5.6 5,2 7.6,0.9 C9.6,0.2 10.4,2.6 8.4,6 Z" />
+                    </Canvas.Resources>
+                    <Path x:Name="B1" Data="{StaticResource Blade}" Fill="#4C6C9C" />
+                    <Path x:Name="B2" Data="{StaticResource Blade}" Fill="#4C6C9C"><Path.RenderTransform><RotateTransform Angle="90" CenterX="7" CenterY="7" /></Path.RenderTransform></Path>
+                    <Path x:Name="B3" Data="{StaticResource Blade}" Fill="#4C6C9C"><Path.RenderTransform><RotateTransform Angle="180" CenterX="7" CenterY="7" /></Path.RenderTransform></Path>
+                    <Path x:Name="B4" Data="{StaticResource Blade}" Fill="#4C6C9C"><Path.RenderTransform><RotateTransform Angle="270" CenterX="7" CenterY="7" /></Path.RenderTransform></Path>
+                    <Ellipse Canvas.Left="5.3" Canvas.Top="5.3" Width="3.4" Height="3.4" Fill="#DEE4EA" x:Name="Hub" />
+                </Canvas>
+                <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <Border x:Name="Badge" Grid.Column="2" CornerRadius="7" Padding="6,0" MinWidth="18" Height="15" Background="#8D9DB5"
+                        Visibility="{Binding Badge, Converter={StaticResource VisibleIf}}" Margin="6,0,0,0">
+                    <TextBlock x:Name="BadgeText" Text="{Binding Badge}" FontSize="10" FontWeight="Bold" Foreground="White"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Glyph}" Value="fan">
+                    <Setter TargetName="Glyph" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="Fan" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter TargetName="Glyph" Property="Foreground" Value="White" />
+                    <Setter TargetName="B1" Property="Fill" Value="White" />
+                    <Setter TargetName="B2" Property="Fill" Value="White" />
+                    <Setter TargetName="B3" Property="Fill" Value="White" />
+                    <Setter TargetName="B4" Property="Fill" Value="White" />
+                    <Setter TargetName="Hub" Property="Fill" Value="#3B78C8" />
+                    <Setter TargetName="Badge" Property="Background" Value="White" />
+                    <Setter TargetName="BadgeText" Property="Foreground" Value="#2D68BC" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Border x:Name="Root" BorderBrush="#7A7A7A" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- ================================================= unified title bar + toolbar -->
+            <Border Grid.Row="0" Background="{StaticResource ToolbarBg}" BorderBrush="#575757" BorderThickness="0,0,0,1">
+                <Grid Height="62">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="20" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border Grid.RowSpan="2" BorderBrush="#F6F6F6" BorderThickness="0,1,0,0" />
+
+                    <!-- traffic lights -->
+                    <StackPanel x:Name="Lights" Orientation="Horizontal" Margin="9,4,0,0" VerticalAlignment="Top" HorizontalAlignment="Left"
+                                Background="Transparent" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Button Style="{StaticResource Light}" Click="Close_Click" Background="#E0443E" BorderBrush="#A8332D" Tag="#FFB0A8" ToolTip="Close">
+                            <Path Data="M0,0 L5,5 M5,0 L0,5" Stroke="#6A0D08" StrokeThickness="1.3" />
+                        </Button>
+                        <Button Style="{StaticResource Light}" Click="Minimize_Click" Background="#DFA023" BorderBrush="#A87717" Tag="#FFE6A0" ToolTip="Minimize">
+                            <Path Data="M0,0 L6,0" Stroke="#7A4F00" StrokeThickness="1.4" />
+                        </Button>
+                        <Button Style="{StaticResource Light}" Click="Zoom_Click" Background="#49A93A" BorderBrush="#2F7C24" Tag="#B6F2A0" ToolTip="Zoom">
+                            <Path Data="M3,0 L3,6 M0,3 L6,3" Stroke="#0E4A06" StrokeThickness="1.3" />
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,3,0,0">
+                        <c:LogoMark Width="16" Height="16" Margin="0,0,5,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Snowfall" FontSize="13" VerticalAlignment="Center" Style="{StaticResource Embossed}" Foreground="#262626" />
+                    </StackPanel>
+
+                    <!-- toolbar -->
+                    <Grid Grid.Row="1" Margin="12,2,12,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+                            <Button Style="{StaticResource PresetSegment}" Content="Silent" c:Ui.Corner="4,0,0,4" Margin="0"
+                                    Command="{Binding ApplyPresetCommand}" CommandParameter="Silent"
+                                    c:Ui.IsSelected="{Binding ActivePreset, Converter={StaticResource EqualsConverter}, ConverterParameter=Silent}" />
+                            <Button Style="{StaticResource PresetSegment}" Content="Balanced"
+                                    Command="{Binding ApplyPresetCommand}" CommandParameter="Balanced"
+                                    c:Ui.IsSelected="{Binding ActivePreset, Converter={StaticResource EqualsConverter}, ConverterParameter=Balanced}" />
+                            <Button Style="{StaticResource PresetSegment}" Content="Performance"
+                                    Command="{Binding ApplyPresetCommand}" CommandParameter="Performance"
+                                    c:Ui.IsSelected="{Binding ActivePreset, Converter={StaticResource EqualsConverter}, ConverterParameter=Performance}" />
+                            <Button Style="{StaticResource PresetSegment}" Content="Full Speed" c:Ui.Corner="0,4,4,0"
+                                    Command="{Binding ApplyPresetCommand}" CommandParameter="Full Speed"
+                                    c:Ui.IsSelected="{Binding ActivePreset, Converter={StaticResource EqualsConverter}, ConverterParameter='Full Speed'}" />
+
+                            <ComboBox Margin="12,0,0,0" Width="150" Height="24" Tag="My Presets"
+                                      ItemsSource="{Binding UserPresets}" DisplayMemberPath="Name" SelectedItem="{Binding ActiveUserPreset}" />
+                            <Button Style="{StaticResource ToolButton}" Margin="6,0,0,0" Command="{Binding SavePresetCommand}" ToolTip="Save the current fan settings as a preset">
+                                <TextBlock Text="Save…" />
+                            </Button>
+                        </StackPanel>
+
+                        <!-- iTunes-style LCD status -->
+                        <Border Grid.Column="2" Width="330" Height="36" CornerRadius="5" BorderThickness="1" BorderBrush="#6F6F6F"
+                                WindowChrome.IsHitTestVisibleInChrome="False">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Offset="0" Color="#E9EEDC" />
+                                    <GradientStop Offset="1" Color="#F8FAEE" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Grid Margin="10,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition />
+                                    <ColumnDefinition />
+                                    <ColumnDefinition Width="1.3*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="CPU" FontSize="9" FontWeight="Bold" Foreground="#6A6F5E" HorizontalAlignment="Center" />
+                                    <TextBlock HorizontalAlignment="Center" FontSize="13" FontWeight="Bold"
+                                               Foreground="{Binding CpuTempValue, Converter={StaticResource TempBrush}}">
+                                        <Run Text="{Binding CpuTemp, Mode=OneWay}" /><Run Text="{Binding CpuLoad, Mode=OneWay, StringFormat=' {0}'}" FontSize="10" FontWeight="Normal" Foreground="#555" />
+                                    </TextBlock>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="GPU" FontSize="9" FontWeight="Bold" Foreground="#6A6F5E" HorizontalAlignment="Center" />
+                                    <TextBlock HorizontalAlignment="Center" FontSize="13" FontWeight="Bold"
+                                               Foreground="{Binding GpuTempValue, Converter={StaticResource TempBrush}}">
+                                        <Run Text="{Binding GpuTemp, Mode=OneWay}" /><Run Text="{Binding GpuLoad, Mode=OneWay, StringFormat=' {0}'}" FontSize="10" FontWeight="Normal" Foreground="#555" />
+                                    </TextBlock>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                    <TextBlock Text="PROFILE" FontSize="9" FontWeight="Bold" Foreground="#6A6F5E" HorizontalAlignment="Center" />
+                                    <TextBlock Text="{Binding ActivePresetLabel}" FontSize="12.5" FontWeight="Bold" Foreground="#2B2F22"
+                                               HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+                            <Border CornerRadius="9" Padding="8,2" Margin="0,0,10,0" Background="#D8352A"
+                                    Visibility="{Binding Emergency, Converter={StaticResource VisibleIf}}">
+                                <TextBlock Text="EMERGENCY · fans at 100%" FontSize="10.5" FontWeight="Bold" Foreground="White" />
+                            </Border>
+                            <Border CornerRadius="9" Padding="8,2" Margin="0,0,10,0" Background="#80FFFFFF" BorderBrush="#999" BorderThickness="1"
+                                    Visibility="{Binding IsDemo, Converter={StaticResource VisibleIf}}">
+                                <TextBlock Text="DEMO" FontSize="10" FontWeight="Bold" Foreground="#555" />
+                            </Border>
+                            <Button Style="{StaticResource ToolButton}" Command="{Binding NavigateCommand}" CommandParameter="assistant"
+                                    ToolTip="Ask Claude to tune your fans">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0"
+                                          Data="M8,0 L9.8,6.2 L16,8 L9.8,9.8 L8,16 L6.2,9.8 L0,8 L6.2,6.2 Z">
+                                        <Path.Fill>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <GradientStop Offset="0" Color="#E0874F" />
+                                                <GradientStop Offset="1" Color="#C2562A" />
+                                            </LinearGradientBrush>
+                                        </Path.Fill>
+                                    </Path>
+                                    <TextBlock Text="Assistant" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- ================================================= banner -->
+            <Border Grid.Row="1" Visibility="{Binding BannerText, Converter={StaticResource VisibleIf}}" BorderBrush="#C9B467" BorderThickness="0,0,0,1">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Offset="0" Color="#FFF6CF" />
+                        <GradientStop Offset="1" Color="#FBE9A6" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <DockPanel Margin="14,6">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource GlyphButton}" Padding="6,2" Command="{Binding DismissBannerCommand}" ToolTip="Dismiss">
+                        <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="10" />
+                    </Button>
+                    <Button DockPanel.Dock="Right" Margin="10,0,8,0" Content="{Binding BannerActionLabel}" Command="{Binding BannerCommand}"
+                            Visibility="{Binding BannerActionLabel, Converter={StaticResource VisibleIf}}" />
+                    <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" Foreground="#A07800" Margin="0,0,8,0" />
+                    <TextBlock Text="{Binding BannerText}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="#4A3B00" />
+                </DockPanel>
+            </Border>
+
+            <!-- ================================================= body -->
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="210" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- source list -->
+                <Border Background="{StaticResource SidebarBg}" BorderBrush="#A3A3A3" BorderThickness="0,0,1,0">
+                    <ListBox ItemsSource="{Binding Source={StaticResource NavView}}" SelectedItem="{Binding SelectedNav}"
+                             ItemContainerStyle="{StaticResource SourceListItem}" ItemTemplate="{StaticResource NavRow}"
+                             Background="Transparent" BorderThickness="0" Padding="0,6,0,0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Name}" Margin="10,10,0,3" FontSize="11" FontWeight="Bold" Foreground="#6F7D8F"
+                                                   Effect="{StaticResource Emboss}" />
+                                    </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                            </GroupStyle>
+                        </ListBox.GroupStyle>
+                    </ListBox>
+                </Border>
+
+                <!-- page -->
+                <ContentControl Grid.Column="1" Content="{Binding CurrentPage}" Focusable="False" />
+
+                <!-- sheet (drops from the toolbar, Mac-style) -->
+                <Grid Grid.Column="0" Grid.ColumnSpan="2" Background="#14000000"
+                      Visibility="{Binding Sheet, Converter={StaticResource VisibleIf}}">
+                    <Border VerticalAlignment="Top" HorizontalAlignment="Center" MinWidth="440" MaxWidth="560"
+                            Background="#F2F2F2" BorderBrush="#8A8A8A" BorderThickness="1,0,1,1" CornerRadius="0,0,6,6"
+                            Effect="{StaticResource WindowShadow}">
+                        <ContentControl Content="{Binding Sheet}" Focusable="False" />
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- ================================================= bottom bar -->
+            <Border Grid.Row="3" Height="23" Background="{StaticResource BottomBarBg}" BorderBrush="#6E6E6E" BorderThickness="0,1,0,0">
+                <DockPanel Margin="12,0">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding HardwareDescription}" FontSize="11" VerticalAlignment="Center"
+                               Style="{StaticResource Embossed}" Foreground="#4A4A4A" />
+                    <TextBlock Text="{Binding StatusText}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Style="{StaticResource Embossed}" Foreground="#3A3A3A" />
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

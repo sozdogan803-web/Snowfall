@@ -1,0 +1,318 @@
+﻿<UserControl x:Class="Snowfall.Views.LightingView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Snowfall.ViewModels"
+             xmlns:c="clr-namespace:Snowfall.Controls">
+    <UserControl.Resources>
+        <!-- round colour well, like the Mac colour picker swatches -->
+        <DataTemplate x:Key="Swatch">
+            <Button Width="24" Height="24" MinWidth="0" MinHeight="0" Padding="0" Margin="0,0,6,6" Cursor="Hand" Focusable="False" ToolTip="{Binding}"
+                    Command="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Ellipse x:Name="E" Fill="{Binding Converter={StaticResource HexBrush}}" Stroke="#66000000" StrokeThickness="1" />
+                            <Ellipse Margin="3,2,3,10">
+                                <Ellipse.Fill>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#AAFFFFFF" Offset="0" />
+                                        <GradientStop Color="#10FFFFFF" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Ellipse.Fill>
+                            </Ellipse>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="E" Property="Stroke" Value="#2F6BC4" />
+                                <Setter TargetName="E" Property="StrokeThickness" Value="2" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,18,24,24">
+            <StackPanel Style="{StaticResource PageHeader}">
+                <TextBlock Text="Lighting" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="Let Snowfall drive your RGB, or leave it to MSI Mystic Light." Style="{StaticResource Caption}" FontSize="12" Margin="0,2,0,0" />
+            </StackPanel>
+
+            <!-- backend -->
+            <TextBlock Text="CONTROLLED BY" Style="{StaticResource SectionLabel}" />
+            <Border Style="{StaticResource Box}" Margin="0,0,0,18">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,18,0">
+                        <RadioButton Content="Snowfall" IsChecked="{Binding UseOpenRgb}" GroupName="RgbBackend" FontWeight="Bold" />
+                        <StackPanel Margin="22,8,0,0" IsEnabled="{Binding UseOpenRgb}">
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                       Text="MSI 800-series boards are driven directly. Other devices go through OpenRGB's SDK server." />
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="OpenRGB" VerticalAlignment="Center" Width="58" />
+                                <TextBox Text="{Binding Host}" Width="120" />
+                                <TextBlock Text=":" VerticalAlignment="Center" Margin="4,0" />
+                                <TextBox Text="{Binding Port}" Width="60" />
+                                <Button Content="Connect" Command="{Binding ConnectCommand}" Margin="10,0,0,0" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Ellipse Width="9" Height="9" Margin="0,0,6,0" VerticalAlignment="Center">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="#C8C8C8" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Connected}" Value="True">
+                                                    <Setter Property="Fill" Value="#34C759" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBlock Text="{Binding Status}" Style="{StaticResource Caption}" TextWrapping="Wrap" MaxWidth="330" />
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <RadioButton Content="MSI Mystic Light (Snowfall stays hands-off)" IsChecked="{Binding UseMystic}" GroupName="RgbBackend" FontWeight="Bold" />
+                        <StackPanel Margin="22,8,0,0">
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap">
+                                <Run Text="Mystic Light service: " /><Run Text="{Binding MysticState, Mode=OneWay}" FontWeight="Bold" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,8"
+                                       Text="Mystic Light and Snowfall fight over the same controller. Stop Mystic Light while Snowfall is in charge." />
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Stop Mystic Light" Command="{Binding StopMysticCommand}" Margin="0,0,8,0" />
+                                <Button Content="Start" Command="{Binding StartMysticCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <StackPanel IsEnabled="{Binding UseOpenRgb}">
+                <!-- preview strip -->
+                <TextBlock Text="PREVIEW" Style="{StaticResource SectionLabel}" />
+                <Border Background="#1C1C1E" CornerRadius="8" Padding="14,12" Margin="0,0,0,18" BorderBrush="#000" BorderThickness="1">
+                    <ItemsControl ItemsSource="{Binding Preview}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Height="22" Margin="3,0">
+                                    <Rectangle Fill="{Binding}" RadiusX="4" RadiusY="4">
+                                        <Rectangle.Effect>
+                                            <DropShadowEffect Color="{Binding Color}" BlurRadius="14" ShadowDepth="0" Opacity="0.9" />
+                                        </Rectangle.Effect>
+                                    </Rectangle>
+                                    <Rectangle RadiusX="4" RadiusY="4" Margin="1,1,1,11">
+                                        <Rectangle.Fill>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                <GradientStop Color="#80FFFFFF" Offset="0" />
+                                                <GradientStop Color="#00FFFFFF" Offset="1" />
+                                            </LinearGradientBrush>
+                                        </Rectangle.Fill>
+                                    </Rectangle>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="300" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Margin="0,0,18,0">
+                        <TextBlock Text="EFFECT" Style="{StaticResource SectionLabel}" />
+                        <ComboBox ItemsSource="{x:Static vm:LightingViewModel.Effects}" SelectedItem="{Binding Effect}" Width="200" HorizontalAlignment="Left" Margin="0,0,0,14" />
+
+                        <StackPanel Visibility="{Binding UsesColor, Converter={StaticResource VisibleIf}}">
+                            <TextBlock Text="{Binding ColorLabel}" Style="{StaticResource SectionLabel}" />
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <Border Width="44" Height="24" CornerRadius="3" BorderBrush="#888" BorderThickness="1" Background="{Binding Color, Converter={StaticResource HexBrush}}" Margin="0,0,8,0" />
+                                <TextBox Text="{Binding Color}" Width="90" />
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{x:Static vm:LightingViewModel.Swatches}" ItemTemplate="{StaticResource Swatch}" Margin="0,6,0,8"
+                                          Tag="{Binding PickColorCommand}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel MaxWidth="400" HorizontalAlignment="Left" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <StackPanel Visibility="{Binding UsesColor2, Converter={StaticResource VisibleIf}}">
+                            <TextBlock Text="SECOND COLOUR" Style="{StaticResource SectionLabel}" />
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <Border Width="44" Height="24" CornerRadius="3" BorderBrush="#888" BorderThickness="1" Background="{Binding Color2, Converter={StaticResource HexBrush}}" Margin="0,0,8,0" />
+                                <TextBox Text="{Binding Color2}" Width="90" />
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{x:Static vm:LightingViewModel.Swatches}" ItemTemplate="{StaticResource Swatch}" Margin="0,6,0,8"
+                                          Tag="{Binding PickColor2Command}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel MaxWidth="400" HorizontalAlignment="Left" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <TextBlock Text="Temperature mode fades from blue (cool) to red (hot) with the CPU temperature."
+                                   Margin="0,0,0,10">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Effect}" Value="Temperature">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+
+                        <Border Style="{StaticResource Box}" Padding="12,8">
+                            <StackPanel>
+                                <StackPanel Visibility="{Binding UsesSpeed, Converter={StaticResource VisibleIf}}">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Speed, StringFormat={}{0:0}%}" FontWeight="Bold" />
+                                        <TextBlock Text="Speed" />
+                                    </DockPanel>
+                                    <Slider Minimum="1" Maximum="100" Value="{Binding Speed}" Margin="0,0,0,6" />
+                                </StackPanel>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Brightness, StringFormat={}{0:0}%}" FontWeight="Bold" />
+                                    <TextBlock Text="Brightness" />
+                                </DockPanel>
+                                <Slider Minimum="0" Maximum="100" Value="{Binding Brightness}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="DEVICES" Style="{StaticResource SectionLabel}" />
+                        <Border Style="{StaticResource WhiteBox}" Padding="10,8">
+                            <Grid>
+                                <TextBlock Text="No devices yet. Start OpenRGB with its SDK server enabled, then click Connect."
+                                           Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                           Visibility="{Binding HasDevices, Converter={StaticResource VisibleIf}, ConverterParameter=invert}" />
+                                <ItemsControl ItemsSource="{Binding Devices}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding Enabled}" Margin="0,3">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Name}" />
+                                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" FontSize="10.5" />
+                                                </StackPanel>
+                                            </CheckBox>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+
+                <!-- per-LED editor -->
+                <StackPanel Visibility="{Binding HasZones, Converter={StaticResource VisibleIf}}" Margin="0,18,0,0">
+                    <TextBlock Text="EVERY LED" Style="{StaticResource SectionLabel}" />
+                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8"
+                               Text="Pick a brush colour above, then click or drag over LEDs. Ctrl-click paints a whole fan. Painting switches the effect to Per-LED. Set the layout to how many LEDs each fan ring has; Identify flashes that header white so you can tell them apart." />
+                    <ItemsControl ItemsSource="{Binding Zones}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Box}" Margin="0,0,0,10" Padding="12,10">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                <CheckBox Content="Lights connected" IsChecked="{Binding InUse}" VerticalAlignment="Center" Margin="0,0,12,0"
+                                                          ToolTip="Untick headers with nothing plugged in. On MSI boards Snowfall then skips them, so the others update faster." />
+                                                <TextBlock Text="Layout" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                                <ComboBox ItemsSource="{Binding LayoutChoices}" SelectedItem="{Binding Layout}" Width="110" Margin="0,0,10,0" />
+                                                <Button Content="Fill" Command="{Binding FillCommand}" Margin="0,0,6,0" ToolTip="Paint every LED with the brush colour" />
+                                                <Button Content="Rainbow" Command="{Binding RainbowCommand}" Margin="0,0,6,0" />
+                                                <Button Content="Identify" Command="{Binding IdentifyCommand}" ToolTip="Flash this header white for a moment" />
+                                            </StackPanel>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" FontSize="10.5" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <Border Background="#1C1C1E" CornerRadius="8" Padding="12" BorderBrush="#000" BorderThickness="1">
+                                            <c:LedZoneEditor Leds="{Binding Leds}" LedsPerFan="{Binding LedsPerFan}" PaintCommand="{Binding PaintCommand}" />
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- colour calibration -->
+                <TextBlock Text="COLOUR CALIBRATION" Style="{StaticResource SectionLabel}" Margin="0,18,0,6" />
+                <Border Style="{StaticResource Box}" Padding="14,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="24" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <TextBlock Text="Correct" VerticalAlignment="Center" Width="56" />
+                                <ComboBox ItemsSource="{Binding CalTargets}" DisplayMemberPath="Label" SelectedValuePath="Key"
+                                          SelectedValue="{Binding CalZone}" Width="150" />
+                                <Button Content="Reset" Command="{Binding ResetCalibrationCommand}" Margin="8,0,0,0" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding CalNote}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,4"
+                                       Visibility="{Binding CalNote, Converter={StaticResource VisibleIf}}" />
+                            <DockPanel Margin="0,6,0,0">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding CalRed, StringFormat={}{0:0}%}" FontWeight="Bold" Width="40" TextAlignment="Right" />
+                                <TextBlock Text="Red" Foreground="#C4271D" FontWeight="Bold" />
+                            </DockPanel>
+                            <Slider Minimum="0" Maximum="100" Value="{Binding CalRed, Delay=60}" />
+                            <DockPanel Margin="0,4,0,0">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding CalGreen, StringFormat={}{0:0}%}" FontWeight="Bold" Width="40" TextAlignment="Right" />
+                                <TextBlock Text="Green" Foreground="#2A8A2E" FontWeight="Bold" />
+                            </DockPanel>
+                            <Slider Minimum="0" Maximum="100" Value="{Binding CalGreen, Delay=60}" />
+                            <DockPanel Margin="0,4,0,0">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding CalBlue, StringFormat={}{0:0}%}" FontWeight="Bold" Width="40" TextAlignment="Right" />
+                                <TextBlock Text="Blue" Foreground="#1F5FC9" FontWeight="Bold" />
+                            </DockPanel>
+                            <Slider Minimum="0" Maximum="100" Value="{Binding CalBlue, Delay=60}" />
+                            <DockPanel Margin="0,4,0,0">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding CalGamma, StringFormat={}{0:0.00}}" FontWeight="Bold" Width="40" TextAlignment="Right" />
+                                <TextBlock Text="Gamma" FontWeight="Bold" />
+                            </DockPanel>
+                            <Slider Minimum="0.5" Maximum="3" Value="{Binding CalGamma, Delay=60}" SmallChange="0.05" LargeChange="0.2" />
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                       Text="White looks blue or green on the fans? Lower that channel. Orange, pink or teal look washed out? Raise gamma (about 2.2)." />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Show a test colour on the fans and compare it with this swatch, or send a photo of both to the Assistant." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                            <ItemsControl ItemsSource="{x:Static vm:LightingViewModel.Swatches}" ItemTemplate="{StaticResource Swatch}"
+                                          Tag="{Binding TestColorCommand}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel HorizontalAlignment="Left" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                            <Grid Margin="0,4,0,0" Visibility="{Binding IsTesting, Converter={StaticResource VisibleIf}}">
+                                <Border Height="96" CornerRadius="8" BorderBrush="#555" BorderThickness="1"
+                                        Background="{Binding TestColor, Converter={StaticResource HexBrush}}" />
+                                <Button Content="Stop test" Command="{Binding StopTestCommand}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,8" />
+                                <TextBlock Text="{Binding TestColor}" Margin="10,8" FontWeight="Bold" Foreground="#80000000" />
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
